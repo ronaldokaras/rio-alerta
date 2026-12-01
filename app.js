@@ -1,13 +1,16 @@
 var CONFIG = {
-  // Offline-first MVP. Supabase opcional (deixe vazio se não for usar).
+  // === SUPABASE ===
   API_URL: '',
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://zdrfkajovtojdmnsrwdb.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkcmZrYWpvdnRvamRtbnNyd2RiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMjY5NzUsImV4cCI6MjExMTcwMjk3NX0.TVB-KWF5EPBVytMPqdPiBdmnQBamyPVGQsf6-ftw_SU',
   TABLE_REQUESTS: 'rioalerta_requests',
   TABLE_PROFILES: 'rioalerta_profiles',
 
+  // true = tenta buscar nível real (precisa de proxy ou backend)
   USE_REAL_DATA: false,
   ANA_STATION: '65310001',
+  // Se subir um proxy simples (Cloudflare Worker / Vercel), coloque a URL aqui.
+  // Exemplo de resposta esperada: { "level": 3.45, "source": "ANA", "updatedAt": "2026-12-01T12:00:00Z" }
   RIVER_PROXY_URL: '',
 
   RISK_ATTENTION: 4.3,
@@ -304,26 +307,101 @@ var CITIES = {
     if (authUser) {
       label.textContent = authUser.store_name || authUser.name || 'Conta';
       if (authUser.store_name) state.storeName = authUser.store_name;
+      try { upsertProfileToCloud(authUser); } catch (e) {}
     } else {
       label.textContent = 'Entrar';
     }
   }
 
-  // Supabase is optional – only loads if keys are filled
   function initSupabase() {
-    if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) return;
-    if (window.supabase && window.supabase.createClient) {
+    if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY) {
+      console.info('[RioAlerta] Supabase não configurado — modo offline.');
+      return;
+    }
+    function onReady() {
       supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+      console.info('[RioAlerta] Supabase conectado.');
+      fetchRequestsFromCloud();
+      // atualiza mural a cada 45s
+      setInterval(fetchRequestsFromCloud, 45000);
+    }
+    if (window.supabase && window.supabase.createClient) {
+      onReady();
       return;
     }
     var s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
     s.onload = function () {
-      if (window.supabase) {
-        supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-      }
+      if (window.supabase) onReady();
     };
+    s.onerror = function () { console.warn('[RioAlerta] Falha ao carregar Supabase JS'); };
     document.head.appendChild(s);
+  }
+
+  async function fetchRequestsFromCloud() {
+    if (!supabaseClient) return;
+    try {
+      var res = await supabaseClient
+        .from(CONFIG.TABLE_REQUESTS)
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(60);
+      if (res.error) throw res.error;
+      if (res.data && res.data.length) {
+        var myIds = {};
+        state.requests.forEach(function (r) { if (r.mine) myIds[r.id] = true; });
+        state.requests = res.data.map(function (r) {
+          return {
+            id: r.id,
+            kind: r.kind,
+            type: r.type,
+            author: r.author,
+            initials: r.initials || (r.author || '??').slice(0, 2).toUpperCase(),
+            lat: r.lat, lng: r.lng, distance: null,
+            createdAt: new Date(r.created_at).getTime(),
+            status: r.status || 'open',
+            mine: !!myIds[r.id],
+            text: r.text
+          };
+        });
+        // mantém os "meus" pedidos locais que ainda não sincronizaram
+        // (já cobertos pelo myIds acima)
+        recomputeDistances();
+        renderMural();
+      }
+    } catch (e) {
+      console.warn('[RioAlerta] Supabase fetch requests:', e.message || e);
+    }
+  }
+
+  async function upsertProfileToCloud(profile) {
+    if (!supabaseClient) return null;
+    try {
+      var payload = {
+        phone: profile.phone,
+        name: profile.name,
+        store_name: profile.store_name,
+        address: profile.address || null,
+        city_id: profile.city_id || null,
+        lat: profile.lat || null,
+        lng: profile.lng || null,
+        is_business: !!profile.is_business,
+        updated_at: new Date().toISOString()
+      };
+      var res = await supabaseClient
+        .from(CONFIG.TABLE_PROFILES)
+        .upsert(payload, { onConflict: 'phone' })
+        .select()
+        .maybeSingle();
+      if (res.error) {
+        console.warn('[RioAlerta] profile upsert:', res.error.message);
+        return null;
+      }
+      return res.data;
+    } catch (e) {
+      console.warn('[RioAlerta] profile:', e);
+      return null;
+    }
   }
 
   async function publishToCloud(req) {
@@ -335,6 +413,58 @@ var CITIES = {
         created_at: new Date(req.createdAt).toISOString()
       }]);
     } catch (e) { console.warn('Supabase insert:', e); }
+  }
+
+
+  // ---------- Nível do rio (real + fallback) ----------
+  async function fetchRiverLevel() {
+    if (!CONFIG.USE_REAL_DATA) return null;
+
+    // 1) Proxy próprio (recomendado para produção)
+    if (CONFIG.RIVER_PROXY_URL) {
+      try {
+        var r = await fetch(CONFIG.RIVER_PROXY_URL + (CONFIG.RIVER_PROXY_URL.indexOf('?') >= 0 ? '&' : '?') + 'station=' + encodeURIComponent(CONFIG.ANA_STATION) + '&city=' + encodeURIComponent(state.cityId || ''), { cache: 'no-store' });
+        if (r.ok) {
+          var j = await r.json();
+          if (typeof j.level === 'number') {
+            return {
+              level: j.level,
+              source: j.source || 'ANA/proxy',
+              updatedAt: j.updatedAt ? new Date(j.updatedAt).getTime() : Date.now()
+            };
+          }
+        }
+      } catch (e) { console.warn('Proxy river:', e); }
+    }
+
+    // 2) Tentativa direta em endpoints públicos conhecidos (pode falhar por CORS)
+    // Mantemos só como best-effort. Em produção use o proxy.
+    try {
+      // Placeholder: se no futuro houver endpoint CORS-friendly, coloque aqui.
+    } catch (e) {}
+
+    return null;
+  }
+
+  async function refreshRiver() {
+    var data = await fetchRiverLevel();
+    var badge = $('badgeMode');
+    if (data) {
+      state.level = data.level;
+      state.levelSource = data.source;
+      state.levelUpdatedAt = data.updatedAt;
+      if (badge) { badge.textContent = 'Ao vivo'; badge.className = 'src-badge live'; }
+    } else {
+      // mantém o valor atual (simulado ou último conhecido)
+      if (state.levelSource !== 'simulado' && badge) {
+        // se já estava ao vivo e falhou, avisa
+        badge.textContent = 'Simulado';
+        badge.className = 'src-badge sim';
+        state.levelSource = 'simulado';
+      }
+    }
+    save();
+    renderStatus();
   }
 
   function renderStatus() {
@@ -878,6 +1008,7 @@ var CITIES = {
       } catch (e) {}
 
       state.storeName = authUser.store_name;
+      try { upsertProfileToCloud(authUser); } catch (e) {}
       if (authUser.city_id && CITIES[authUser.city_id] && authUser.city_id !== state.cityId) {
         switchCity(authUser.city_id);
       }
@@ -1034,6 +1165,10 @@ var CITIES = {
   bind();
   setAuthUI();
   initSupabase();
+  refreshRiver();
+  if (CONFIG.USE_REAL_DATA) {
+    setInterval(refreshRiver, 120000);
+  }
 
   setInterval(function () {
     $('metaUpdated').textContent = '🕒 ' + nowLabel();
