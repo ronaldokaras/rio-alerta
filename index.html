@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="description" content="RioAlerta — alerta de enchente e rede de ajuda da vizinhança em Santa Catarina e região">
+<title>RioAlerta · Alerta de enchente e rede de vizinhança</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-state="safe">
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">🌊</div>
+      <div>
+        RioAlerta
+        <small id="brandLoc">União da Vitória · Porto União</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select id="citySelect" class="city-select" aria-label="Escolher cidade">
+        <option value="uniao-vitoria">União da Vitória / Porto União</option>
+        <option value="mafra">Mafra (SC)</option>
+        <option value="rio-do-sul">Rio do Sul (SC)</option>
+        <option value="blumenau">Blumenau (SC)</option>
+        <option value="brusque">Brusque (SC)</option>
+        <option value="itajai">Itajaí (SC)</option>
+        <option value="joinville">Joinville (SC)</option>
+        <option value="tubarao">Tubarão (SC)</option>
+      </select>
+      <button class="btn-ghost" id="btnAuth" type="button" title="Entrar ou cadastrar">
+        👤 <span id="authLabel">Entrar</span>
+      </button>
+      <button class="btn-ghost" id="btnGeo" type="button" title="Usar minha localização">
+        📍 <span id="geoLabel">Minha localização</span>
+      </button>
+      <button class="btn-ghost" id="toggle" type="button">
+        <span class="dot-live" aria-hidden="true"></span>
+        <span id="toggleText">Simular emergência</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="col-main">
+      <section class="status-card" aria-live="polite">
+        <span class="pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="pillText">União da Vitória · Porto União</span>
+        </span>
+        <h1 class="status-title" id="statusTitle">Tudo tranquilo na região.</h1>
+        <p class="status-desc" id="statusDesc">
+          O rio está em <strong>3,2 m</strong>. Cotas de referência: atenção 4,3 m · alerta 4,9 m.
+        </p>
+        <div class="level-row">
+          <span class="level-num" id="levelNum">3,2</span>
+          <span class="level-unit">m</span>
+          <span class="level-cap" id="levelCap">nível do rio agora</span>
+        </div>
+        <div class="gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="3.2" id="gauge">
+          <div class="gauge-fill" id="gaugeFill" style="width:32%"></div>
+          <div class="gauge-mark" id="gaugeMark" style="left:43%" aria-hidden="true"></div>
+        </div>
+        <div class="gauge-scale">
+          <span>0 m</span>
+          <span id="gaugeRiskLabel">atenção 4,3 · alerta 4,9 m</span>
+        </div>
+        <div class="meta-row">
+          <span id="metaSource">📡 Fonte: simulado</span>
+          <span id="metaUpdated">🕒 —</span>
+          <span id="metaStation">📍 Estação ANA 65310001</span>
+        </div>
+      </section>
+
+      <div class="panel">
+        <div class="panel-label">Demonstração · arraste o nível do rio</div>
+        <div class="demo-row">
+          <input type="range" id="levelSlider" min="0" max="10" step="0.05" value="3.2" aria-label="Nível do rio simulado">
+          <span class="demo-val" id="sliderVal">3,2 m</span>
+        </div>
+        <div class="sources" id="sourcesBox">
+          <span class="src-badge sim" id="badgeMode">Simulado</span>
+          <span class="src-badge">ANA 65310001</span>
+          <span class="src-badge">Copel · União da Vitória</span>
+          <span class="src-badge">Simepar</span>
+        </div>
+      </div>
+
+      <h2 class="section-title">O que fazer agora</h2>
+      <div class="actions">
+        <button class="btn btn-help" id="btnHelp" type="button">
+          <span class="btn-icon" aria-hidden="true">🆘</span>
+          <span><strong>PRECISO DE AJUDA</strong><small>Peça em 1 toque</small></span>
+        </button>
+        <button class="btn btn-aid" id="btnAid" type="button">
+          <span class="btn-icon" aria-hidden="true">🤝</span>
+          <span><strong>QUERO AJUDAR</strong><small id="aidCount">— pedidos abertos</small></span>
+        </button>
+        <button class="btn btn-offer" id="btnOffer" type="button" style="grid-column:1/-1">
+          <span class="btn-icon" aria-hidden="true">🏠</span>
+          <span><strong>POSSO OFERECER ESPAÇO / TRANSPORTE</strong><small>Ajude quem está em risco</small></span>
+        </button>
+      </div>
+      <div class="chips" id="chips" style="margin-top:10px">
+        <button class="chip" data-type="espaco" type="button">🏠 Espaço seco</button>
+        <button class="chip" data-type="transporte" type="button">🚚 Transporte</button>
+        <button class="chip" data-type="bracos" type="button">💪 Braços</button>
+      </div>
+
+      <div class="mural-head" id="muralSection">
+        <h2 class="section-title">Mural da vizinhança</h2>
+        <div class="seg" id="segFilter" role="group" aria-label="Filtrar mural">
+          <button data-filter="all" aria-pressed="true" type="button">Todos</button>
+          <button data-filter="help" aria-pressed="false" type="button">Precisa</button>
+          <button data-filter="offer" aria-pressed="false" type="button">Oferece</button>
+        </div>
+      </div>
+      <div class="mural" id="mural" role="feed" aria-label="Pedidos e ofertas"></div>
+    </div>
+
+    <div class="col-side">
+      <div class="geo-card">
+        <div class="panel-label">Sua posição · distância até os pedidos</div>
+        <div class="geo-row">
+          <div class="geo-info">
+            <span id="geoStatus">Localização não ativada</span>
+            <small id="geoDetail">Clique em “Minha localização” para calcular distâncias reais</small>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">Depois que o rio baixar</h2>
+      <section class="after">
+        <div class="card">
+          <div class="after-head">
+            <h2>Comprovante e retomada</h2>
+          </div>
+          <div class="checklist" id="checklist"></div>
+          <button class="btn-report" id="btnReport" disabled type="button">
+            📄 Baixar comprovante Prefeitura / Seguro
+          </button>
+          <p class="hint">Junta o nível oficial do rio no dia — pronto para órgãos públicos e seguradora.</p>
+        </div>
+      </section>
+
+      <div class="share-bar">
+        <button class="share-btn" id="btnShare" type="button">📤 Compartilhar</button>
+        <button class="share-btn" id="btnNotify" type="button">🔔 Alertas</button>
+      </div>
+
+      <p class="foot">
+        Cobertura: <strong>SC</strong> + <strong>União da Vitória / Porto União</strong><br>
+        Fontes: ANA · Simepar (PR) · Epagri/Ciram (SC) · Celesc · Copel · Defesa Civil<br>
+        <span id="footUpdated">—</span><br>
+        <button class="link-reset" id="btnReset" type="button">Reiniciar demonstração</button>
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Sheet: Pedido / Oferta -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <div>
+      <h2 id="sheetTitle">Pedir ajuda</h2>
+      <p id="sheetSub">Escolha o que precisa. Seu pedido vai para o mural.</p>
+    </div>
+    <button class="sheet-close" id="sheetClose" aria-label="Fechar" type="button">✕</button>
+  </div>
+  <div id="sheetOptions"></div>
+  <label class="field-label" for="sheetNote">Detalhe (opcional)</label>
+  <textarea class="field" id="sheetNote" placeholder="Ex.: 3 geladeiras no térreo, preciso de 2 pessoas"></textarea>
+  <button class="btn-primary" id="sheetConfirm" disabled type="button">Publicar no mural</button>
+</div>
+
+<!-- Sheet: Auth / Cadastro -->
+<div class="sheet sheet-auth" id="authSheet" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="sheet-head">
+    <div>
+      <h2 id="authTitle">Entrar no RioAlerta</h2>
+      <p id="authSub">Acesse sua conta ou cadastre sua loja / empresa.</p>
+    </div>
+    <button class="sheet-close" id="authClose" aria-label="Fechar" type="button">✕</button>
+  </div>
+
+  <div id="authStepChoose">
+    <div class="auth-choice">
+      <button class="auth-choice-btn" id="authGoLogin" type="button">
+        <span class="auth-choice-icon">🔑</span>
+        <span>
+          <strong>Já tenho conta</strong>
+          <small>Entrar com telefone</small>
+        </span>
+      </button>
+      <button class="auth-choice-btn primary" id="authGoRegister" type="button">
+        <span class="auth-choice-icon">🏢</span>
+        <span>
+          <strong>Cadastrar loja / empresa</strong>
+          <small>Nome, endereço e localização</small>
+        </span>
+      </button>
+    </div>
+    <p class="auth-hint">MVP demo · código de confirmação sempre <strong>123456</strong></p>
+  </div>
+
+  <div id="authStepLogin" style="display:none">
+    <label class="field-label" for="loginPhone">Telefone (WhatsApp)</label>
+    <input class="field" id="loginPhone" type="tel" placeholder="47999999999" maxlength="15" inputmode="tel" autocomplete="tel">
+    <button class="btn-primary" id="authSendLoginCode" type="button" style="margin-top:16px">Receber código</button>
+    <button class="btn-ghost full" id="authBackChoose" type="button">← Voltar</button>
+  </div>
+
+  <div id="authStepRegister" style="display:none">
+    <div class="form-grid">
+      <div>
+        <label class="field-label" for="regName">Seu nome completo *</label>
+        <input class="field" id="regName" type="text" placeholder="Ex.: Maria Silva" maxlength="80" autocomplete="name">
+      </div>
+      <div>
+        <label class="field-label" for="regStoreName">Nome da loja / empresa *</label>
+        <input class="field" id="regStoreName" type="text" placeholder="Ex.: Mercado do Centro" maxlength="80">
+      </div>
+      <div>
+        <label class="field-label" for="regPhone">Telefone (WhatsApp) *</label>
+        <input class="field" id="regPhone" type="tel" placeholder="47999999999" maxlength="15" inputmode="tel" autocomplete="tel">
+      </div>
+      <div>
+        <label class="field-label" for="regCity">Cidade *</label>
+        <select class="field select" id="regCity" aria-label="Cidade da loja"></select>
+      </div>
+      <div class="full-width">
+        <label class="field-label" for="regAddress">Endereço (rua e número) *</label>
+        <input class="field" id="regAddress" type="text" placeholder="Ex.: Rua XV de Novembro, 1230" maxlength="120" autocomplete="street-address">
+      </div>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="regBusiness" checked>
+      <span>Sou empresa / loja comercial</span>
+    </label>
+
+    <button class="btn-geo-mini" id="regUseGeo" type="button">📍 Usar minha localização</button>
+
+    <button class="btn-primary" id="authSendRegCode" type="button" style="margin-top:14px">Continuar e receber código</button>
+    <button class="btn-ghost full" id="authBackChoose2" type="button">← Voltar</button>
+  </div>
+
+  <div id="authStepCode" style="display:none">
+    <label class="field-label" for="authCode">Código recebido</label>
+    <input class="field code-input" id="authCode" type="text" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+    <p class="auth-hint">Demo: digite <strong>123456</strong></p>
+    <button class="btn-primary" id="authVerify" type="button" style="margin-top:12px">Confirmar e entrar</button>
+    <button class="btn-ghost full" id="authBackLogin" type="button" style="display:none">← Voltar ao login</button>
+    <button class="btn-ghost full" id="authBackRegister" type="button">← Voltar</button>
+  </div>
+
+  <div id="authStepLogged" style="display:none">
+    <div class="profile-card">
+      <div class="profile-avatar" aria-hidden="true">🏢</div>
+      <div class="profile-info">
+        <strong id="authUserName">—</strong>
+        <span id="authUserType" class="profile-badge">🏢 Empresa / Loja</span>
+      </div>
+    </div>
+    <div class="profile-details">
+      <div class="profile-row">
+        <span class="profile-label">Telefone</span>
+        <span id="authUserPhone">—</span>
+      </div>
+      <div class="profile-row">
+        <span class="profile-label">Endereço</span>
+        <span id="authUserAddress">—</span>
+      </div>
+      <div class="profile-row">
+        <span class="profile-label">Cidade</span>
+        <span id="authUserCity">—</span>
+      </div>
+    </div>
+    <button class="btn-primary logout" id="authLogout" type="button">Sair da conta</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
