@@ -4,14 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0ea5e9">
-<title>Alerta Lojista SC</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<title>BizMesh</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-state="safe" data-tab="hoje" data-mode="live">
 
 <svg style="display: none;" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="i-waves" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
@@ -25,67 +23,36 @@
   <symbol id="i-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></symbol>
   <symbol id="i-cloud-rain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><path d="M16 14v6M8 14v6M12 16v6"/></symbol>
   <symbol id="i-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></symbol>
+  <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></symbol>
 </svg>
 
 <div class="app">
   <header class="topbar">
     <div class="brand">
-      <div class="logo"><svg><use href="#i-waves"/></svg></div>
-      <div>Alerta Lojista SC<small id="brandLoc">União da Vitória · Porto União</small></div>
-    </div>
-    <div class="top-actions">
-      <button class="btn-ghost mode-toggle" id="modeToggle" type="button">
-        <span class="mode-dot" id="modeDot"></span><span id="modeLabel">Ao vivo</span>
-      </button>
-      <button class="btn-ghost" id="btnAuth" type="button"><svg><use href="#i-user"/></svg> <span>Entrar</span></button>
+      <div class="logo"><img src="logo.png" alt="BizMesh" class="logo-img"></div>
+      <div>BizMesh<small id="brandLoc">Seu site para verificar com precisão sua segurança</small></div>
     </div>
   </header>
 
+  <!-- ============ HOJE ============ -->
   <section class="tab" id="tab-hoje">
-    <div class="map-card">
-      <div class="map-header">
-        <h2><svg><use href="#i-pin"/></svg> Onde a água chega?</h2>
-        <p>Arraste o boneco 🚶 para simular sua loja ou toque no mapa.</p>
-      </div>
-      <div id="map"></div>
-      
-      <div class="map-controls">
-        <button class="btn-primary full" id="btnGeo" type="button">
-          <svg><use href="#i-pin"/></svg> Ativar minha localização
-        </button>
-        
-        <div class="sim-panel">
-          <div class="sim-header">
-            <span>Simulando nível do rio</span>
-            <strong id="simLevelText">4,09 m</strong>
-          </div>
-          <input type="range" id="waterSlider" min="1.0" max="14.0" step="0.1" value="4.09">
-          <div class="sim-labels">
-            <span style="left: 24.6%">4,2m</span>
-            <span style="left: 56.7%">8,3m</span>
-            <span style="left: 60.7%">8,9m</span>
-            <span style="left: 72.4%">10,4m</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <section class="status-card">
       <div class="status-head">
-        <span class="pill"><span class="dot"></span><span id="pillText">—</span></span>
-        <button class="speak-btn" id="btnSpeak"><svg><use href="#i-speaker"/></svg> Ouvir</button>
+        <span class="pill"><span class="dot"></span><span id="pillText">Sem alerta para o seu ponto</span></span>
+        <button class="speak-btn" id="btnSpeak" type="button"><svg><use href="#i-speaker"/></svg> Ouvir</button>
       </div>
-      <h1 class="status-title" id="statusTitle">—</h1>
-      <p class="status-desc" id="statusDesc">—</p>
-      
+      <h1 class="status-title" id="statusTitle">Rio bem abaixo da área de risco</h1>
+      <p class="status-desc" id="statusDesc">Margem folgada para o seu trecho. Sem chuva forte prevista para hoje — dia de rotina normal na loja.</p>
+
       <div class="level-row">
-        <span class="level-num" id="levelNum">—</span>
+        <span class="level-num" id="levelNum">4,09</span>
         <span class="level-unit">m</span>
         <span class="level-cap">Cota atual do rio</span>
       </div>
-      
+
       <div class="sources" id="sourcesBox">
         <span class="src-badge live">ANA</span>
         <span class="src-badge">Simepar</span>
@@ -94,103 +61,166 @@
       </div>
 
       <div class="meta-row">
-        <span>🕒 Atualizado agora</span>
-        <span>📍 Estação 65310001</span>
+        <span>Atualizado agora</span>
+        <span>Estação 65310001</span>
       </div>
     </section>
 
-    <div class="tip-card" id="dailyTip">Bom dia para revisar calhas e ralos da loja.</div>
+    <div class="hoje-side">
+      <div class="whatsapp-card">
+        <div class="wa-head">
+          <svg><use href="#i-whatsapp"/></svg>
+          <strong>Receba alertas no WhatsApp</strong>
+        </div>
+        <p>Avise seu número para ser notificado antes da água subir.</p>
+        <div class="wa-input-row">
+          <input type="tel" id="waPhone" placeholder="(47) 99999-9999">
+          <button id="btnWa" class="btn-wa">Adicionar</button>
+        </div>
+      </div>
 
-    <div class="section-title-row"><h2 class="section-title">Tempo e chuva · 3 dias</h2></div>
-    <div class="days" id="weatherRow"></div>
+      <div class="tip-card" id="dailyTip">Bom dia para revisar calhas e ralos da loja.</div>
 
-    <div class="section-title-row"><h2 class="section-title">Vento e fachada</h2></div>
-    <div class="block wind">
-      <span class="wind-ico" id="windIco"></span>
-      <p class="block-phrase" id="windTxt">—</p>
+      <div class="section-title-row"><h2 class="section-title">Tempo e chuva · 5 dias</h2></div>
+      <div class="days" id="weatherRow"></div>
+
+      <div class="section-title-row"><h2 class="section-title">Vento e fachada</h2></div>
+      <div class="block wind">
+        <span class="wind-ico" id="windIco"></span>
+        <p class="block-phrase" id="windTxt">—</p>
+      </div>
     </div>
   </section>
 
+  <!-- ============ ALERTA (cenário de emergência) ============ -->
   <section class="tab" id="tab-alerta" hidden>
     <div class="alerta-hero">
-      <span class="alerta-tag" id="alertaTag">Atenção</span>
-      <h1 id="alertaTitle">—</h1>
-      <p id="alertaWindow">—</p>
-    </div>
-
-    <h2 class="section-title">O que cuidar primeiro</h2>
-    <div class="card">
-      <div class="progress-row">
-        <span id="ckProgress">0 de 5 feitos</span>
-        <div class="progress-track"><div class="progress-fill" id="ckBar"></div></div>
+      <div class="alerta-top">
+        <span class="alerta-tag">Emergência</span>
+        <span class="alerta-when">Agora · 14h20</span>
       </div>
-      <div class="checklist" id="checklistAlerta"></div>
-      <div class="done-banner" id="ckDone" hidden>Loja protegida. Você fez o que dava antes da água.</div>
+      <h1>A água já chegou na sua rua</h1>
+      <p class="alerta-window" id="alertaWindow">
+        Cota do rio em <strong>8,90 m</strong> — acima da enchente de 2023 (8,37 m).
+        Sua loja está dentro da mancha de alagamento.
+      </p>
+      <div class="alerta-level">
+        <span class="alerta-num">8,90</span><span class="alerta-unit">m</span>
+        <span class="alerta-cap">Nível do rio agora</span>
+      </div>
     </div>
 
-    <div class="safety-card">
-      <strong><svg><use href="#i-alert"/></svg> Regra de segurança</strong>
-      <p>Se a água subir rápido ou houver risco na estrutura ou na fiação, <strong>saia do local</strong> e mantenha distância.</p>
+    <div class="alerta-strip">
+      Risco de vida: se a água subir rápido, houver fiação exposta ou risco na estrutura, <strong>saia do local agora</strong>.
     </div>
 
-    <h2 class="section-title">Socorro imediato</h2>
-    <div class="help-grid">
-      <a class="help-btn dc" href="tel:199"><strong>199</strong><span>Defesa Civil</span></a>
-      <a class="help-btn bm" href="tel:193"><strong>193</strong><span>Bombeiros</span></a>
-      <a class="help-btn sm" href="tel:192"><strong>192</strong><span>SAMU</span></a>
+    <div class="alerta-grid">
+      <div class="alerta-col-main">
+        <h2 class="section-title">O que cuidar primeiro</h2>
+        <div class="card">
+          <div class="progress-row">
+            <span id="ckProgress">0 de 5 feitos</span>
+            <div class="progress-track"><div class="progress-fill" id="ckBar"></div></div>
+          </div>
+          <div class="checklist" id="checklistAlerta"></div>
+          <div class="done-banner" id="ckDone" hidden>Loja protegida. Você fez o que dava antes da água.</div>
+        </div>
+      </div>
+
+      <div class="alerta-col-side">
+        <div class="safety-card">
+          <strong><svg><use href="#i-alert"/></svg> Regra de segurança</strong>
+          <p>Se a água subir rápido ou houver risco na estrutura ou na fiação, <strong>saia do local</strong> e mantenha distância.</p>
+        </div>
+
+        <h2 class="section-title">Socorro imediato</h2>
+        <div class="help-grid">
+          <a class="help-btn dc" href="tel:199"><strong>199</strong><span>Defesa Civil</span></a>
+          <a class="help-btn bm" href="tel:193"><strong>193</strong><span>Bombeiros</span></a>
+          <a class="help-btn sm" href="tel:192"><strong>192</strong><span>SAMU</span></a>
+        </div>
+      </div>
     </div>
   </section>
 
+  <!-- ============ RETORNO ============ -->
   <section class="tab" id="tab-retorno" hidden>
     <div class="caution-bar">Antes de reabrir ou ligar tudo, confira as fontes oficiais.</div>
-    
-    <h2 class="section-title">Fontes confiáveis da cidade</h2>
-    <div class="src-list">
-      <a class="src-item" href="https://www.celesc.com.br/" target="_blank">
-        <span class="src-ico"><svg><use href="#i-zap"/></svg></span>
-        <span><strong>Celesc · energia</strong><small>Interrupções e previsão de volta.</small></span><span class="arrow">↗</span>
-      </a>
-      <a class="src-item" href="https://www.casan.com.br/" target="_blank">
-        <span class="src-ico"><svg><use href="#i-drop"/></svg></span>
-        <span><strong>Casan · água</strong><small>Avisos de abastecimento da sua cidade.</small></span><span class="arrow">↗</span>
-      </a>
-      <a class="src-item" href="https://www.defesacivil.sc.gov.br/" target="_blank">
-        <span class="src-ico"><svg><use href="#i-shield"/></svg></span>
-        <span><strong>Defesa Civil</strong><small>Boletins oficiais e abrigos abertos.</small></span><span class="arrow">↗</span>
-      </a>
+
+    <div class="retorno-safe">
+      <div class="retorno-safe-head" style="align-items: baseline; flex-wrap: wrap; gap: 10px;">
+        <span class="retorno-pill" style="margin-bottom: 6px;">Nível seguro — com cuidado extra</span>
+        <div class="level-row" style="margin-bottom: 0; width: 100%;">
+          <span class="level-num" style="color: var(--safe-d);">3,80</span>
+          <span class="level-unit" style="color: var(--safe-d);">m</span>
+          <span class="level-cap">Cota atual do rio</span>
+        </div>
+      </div>
+      <p style="margin-top: 12px; font-size: 13.5px; color: #475569; font-weight: 600; line-height: 1.55;">
+        A água baixou e sua loja está fora da mancha de alagamento. Ainda assim, o retorno não é
+        "voltar ao normal": pode haver buracos, fiação exposta, água contaminada e o rio pode
+        subir de novo com a próxima chuva.
+      </p>
     </div>
 
-    <h2 class="section-title">Registro de prejuízo</h2>
-    <div class="card">
-      <p class="hint-left">Fotos com data e hora ajudam no seguro e no decreto de emergência.</p>
-      <textarea class="field" id="damageNote" placeholder="Ex.: 2 freezers, 40 caixas de farinha..."></textarea>
-      <div class="photos" id="photoGrid"></div>
-      <label class="btn-geo-mini" for="photoInput"><svg><use href="#i-camera"/></svg> Adicionar foto</label>
-      <input id="photoInput" type="file" accept="image/*" capture="environment" multiple hidden>
-    </div>
+    <div class="retorno-grid">
+      <div class="retorno-col">
+        <h2 class="section-title">Fontes confiáveis da cidade</h2>
+        <div class="src-list">
+          <a class="src-item" href="https://www.celesc.com.br/" target="_blank" rel="noopener">
+            <span class="src-ico"><svg><use href="#i-zap"/></svg></span>
+            <span><strong>Celesc · energia</strong><small>Interrupções e previsão de volta.</small></span><span class="arrow">↗</span>
+          </a>
+          <a class="src-item" href="https://www.casan.com.br/" target="_blank" rel="noopener">
+            <span class="src-ico"><svg><use href="#i-drop"/></svg></span>
+            <span><strong>Casan · água</strong><small>Avisos de abastecimento da sua cidade.</small></span><span class="arrow">↗</span>
+          </a>
+          <a class="src-item" href="https://www.defesacivil.sc.gov.br/" target="_blank" rel="noopener">
+            <span class="src-ico"><svg><use href="#i-shield"/></svg></span>
+            <span><strong>Defesa Civil</strong><small>Boletins oficiais e abrigos abertos.</small></span><span class="arrow">↗</span>
+          </a>
+        </div>
+      </div>
 
-    <h2 class="section-title">Checklist de retomada</h2>
-    <div class="card"><div class="checklist" id="checklistRetorno"></div></div>
-    <button class="btn-report" id="btnReport" type="button">Baixar comprovante Prefeitura / Seguro</button>
+      <div class="retorno-col">
+        <h2 class="section-title">Registro de prejuízo</h2>
+        <div class="card">
+          <p class="hint-left">Fotos com data e hora ajudam no seguro e no decreto de emergência.</p>
+          <textarea class="field" id="damageNote" placeholder="Ex: 2 freezers perdidos, 40 caixas de farinha molhadas, estrago no balcão de madeira..."></textarea>
+          <div class="photos" id="photoGrid"></div>
+          <label class="btn-geo-mini" for="photoInput"><svg><use href="#i-camera"/></svg> Adicionar foto</label>
+          <input id="photoInput" type="file" accept="image/*" capture="environment" multiple hidden>
+        </div>
+
+        <h2 class="section-title">Checklist de retomada</h2>
+        <div class="card"><div class="checklist" id="checklistRetorno"></div></div>
+        <button class="btn-report" id="btnReport" type="button">Baixar comprovante Prefeitura / Seguro</button>
+      </div>
+    </div>
   </section>
 
+  <!-- ============ COMUNIDADE ============ -->
   <section class="tab" id="tab-comunidade" hidden>
     <h2 class="section-title">Aviso rápido da vizinhança</h2>
     <p class="hint-left">Avisos somem sozinhos em 3 horas. Confirme o que você também está vendo.</p>
     <div class="quick-row" id="quickRow"></div>
     <div class="posts" id="postsBox"></div>
   </section>
+
+  <!-- FOOTER DO PROTÓTIPO -->
+  <footer class="footer">
+    <p>Esta é uma versão protótipo do BizMesh. As informações podem não estar precisas.</p>
+    <button id="btnLocate" class="btn-locate"><svg><use href="#i-pin"/></svg> Localizar agora</button>
+  </footer>
 </div>
 
 <nav class="bottom-nav">
-  <button class="nav-item" data-tab="hoje" type="button"><span class="nav-ico"><svg><use href="#i-home"/></svg></span><span>Hoje</span></button>
+  <button class="nav-item" data-tab="hoje" type="button" aria-current="page"><span class="nav-ico"><svg><use href="#i-home"/></svg></span><span>Hoje</span></button>
   <button class="nav-item" data-tab="alerta" type="button"><span class="nav-ico"><svg><use href="#i-alert"/></svg></span><span>Alerta</span></button>
   <button class="nav-item" data-tab="retorno" type="button"><span class="nav-ico"><svg><use href="#i-refresh"/></svg></span><span>Retorno</span></button>
   <button class="nav-item" data-tab="comunidade" type="button"><span class="nav-ico"><svg><use href="#i-users"/></svg></span><span>Comunidade</span></button>
 </nav>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

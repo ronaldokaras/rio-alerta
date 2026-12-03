@@ -1,228 +1,248 @@
-var CENTER = [-26.2284, -51.0865];
-var map, userMarker;
+(function () {
+  'use strict';
 
-// 1. DEFINIÇÃO DAS MANCHAS (Polígonos)
-// Formato Turf.js: [Longitude, Latitude]
+  function $(id) { return document.getElementById(id); }
 
-// Mancha Vermelha (Risco Alto) - Colada no rio
-var RED_ZONE_GEOJSON = turf.polygon([[
-  [-51.0880, -26.2200], [-51.0850, -26.2280], [-51.0820, -26.2350], 
-  [-51.0800, -26.2380], [-51.0830, -26.2400], [-51.0860, -26.2350], 
-  [-51.0890, -26.2280], [-51.0900, -26.2200], [-51.0880, -26.2200]
-]]);
+  /* ---------------- Checklists ---------------- */
 
-// Mancha Amarela (Risco Moderado) - Um pouco mais afastada
-var YELLOW_ZONE_GEOJSON = turf.polygon([[
-  [-51.0920, -26.2150], [-51.0880, -26.2200], [-51.0850, -26.2280], 
-  [-51.0820, -26.2350], [-51.0780, -26.2420], [-51.0830, -26.2450], 
-  [-51.0880, -26.2400], [-51.0920, -26.2300], [-51.0950, -26.2200], 
-  [-51.0920, -26.2150]
-]]);
+  var CHECK_ALERTA = [
+    'Desligar a chave geral de energia e gás',
+    'Subir produtos e eletrônicos para prateleiras altas',
+    'Proteger documentos importantes em sacos plásticos',
+    'Levantar o que for possível do chão',
+    'Fechar bem portas e travar entradas de água'
+  ];
 
-var state = {
-  level: 4.09,
-  userLat: null,
-  userLng: null
-};
+  var CHECK_RETORNO = [
+    'Inspecionar a estrutura, paredes e teto antes de entrar',
+    'Garantir que o ambiente foi limpo e desinfetado com cloro',
+    'Aguardar a liberação oficial da concessionária de energia',
+    'Verificar se a água encanada está própria para uso',
+    'Testar os equipamentos elétricos com cautela'
+  ];
 
-function $(id) { return document.getElementById(id); }
-function fmt(n) { return n.toFixed(2).replace('.', ','); }
+  function renderChecklist(containerId, items, progressId, barId, doneId) {
+    var box = $(containerId);
+    if (!box) return;
 
-function initMap() {
-  if (!document.getElementById('map')) return;
-  
-  map = L.map('map', { minZoom: 12, maxZoom: 18 }).setView(CENTER, 14);
-  
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap',
-    maxZoom: 19
-  }).addTo(map);
+    var progress = progressId ? $(progressId) : null;
+    var bar = barId ? $(barId) : null;
+    var done = doneId ? $(doneId) : null;
 
-  // Desenha as Zonas no Mapa (Bem visíveis)
-  L.geoJSON(YELLOW_ZONE_GEOJSON, {
-    coordsToLatLng: function(coords) { return new L.LatLng(coords[1], coords[0]); },
-    style: { color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.3, weight: 2, dashArray: '5, 5' }
-  }).addTo(map);
+    box.innerHTML = '';
 
-  L.geoJSON(RED_ZONE_GEOJSON, {
-    coordsToLatLng: function(coords) { return new L.LatLng(coords[1], coords[0]); },
-    style: { color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.4, weight: 2 }
-  }).addTo(map);
+    items.forEach(function (txt, i) {
+      var label = document.createElement('label');
+      var input = document.createElement('input');
+      input.type = 'checkbox';
 
-  // Bonequinho
-  const iconePessoa = L.divIcon({
-    className: '',
-    html: '<div class="icone-boneco">🚶</div>',
-    iconSize: [40, 40],
-    iconAnchor: [20, 40]
-  });
+      var span = document.createElement('span');
+      span.textContent = (i + 1) + '. ' + txt;
 
-  userMarker = L.marker(CENTER, {
-    icon: iconePessoa, draggable: true, zIndexOffset: 1000
-  }).addTo(map);
+      label.appendChild(input);
+      label.appendChild(span);
+      box.appendChild(label);
+    });
 
-  userMarker.on('dragend', function(e) {
-    var pos = e.target.getLatLng();
-    state.userLat = pos.lat;
-    state.userLng = pos.lng;
-    checkUserLocation();
-  });
+    function update() {
+      if (!progress || !bar) return;
 
-  map.on('click', function(e) {
-    userMarker.setLatLng(e.latlng);
-    state.userLat = e.latlng.lat;
-    state.userLng = e.latlng.lng;
-    checkUserLocation();
-  });
+      var inputs = box.querySelectorAll('input[type="checkbox"]');
+      var checked = 0;
+      for (var i = 0; i < inputs.length; i++) {
+        if (inputs[i].checked) checked++;
+      }
 
-  // Ponto inicial na sua localização do print (Porto União)
-  state.userLat = -26.2284;
-  state.userLng = -51.0865;
-  
-  checkUserLocation();
-}
+      progress.textContent = checked + ' de ' + inputs.length + ' feitos';
+      bar.style.width = (checked / inputs.length * 100) + '%';
 
-function checkUserLocation() {
-  if (!state.userLat || !state.userLng) return;
+      if (done) done.hidden = checked < inputs.length;
+    }
 
-  var point = turf.point([state.userLng, state.userLat]);
-  var lv = state.level;
-
-  var inRedZone = turf.booleanPointInPolygon(point, RED_ZONE_GEOJSON);
-  var inYellowZone = turf.booleanPointInPolygon(point, YELLOW_ZONE_GEOJSON);
-
-  // A LÓGICA REAL DE DESASTRE:
-  var isDanger = false;
-  var isWarning = false;
-
-  // Se o rio passar de 5.50m, a mancha vermelha alaga
-  if (lv >= 5.50 && inRedZone) {
-    isDanger = true;
-  } 
-  // Se o rio passar de 8.37m (Enchente 2023), a mancha amarela alaga
-  else if (lv >= 8.37 && (inRedZone || inYellowZone)) {
-    isDanger = true;
-  }
-  // Se o rio estiver subindo e a loja estiver no caminho
-  else if (lv >= 4.20 && (inRedZone || inYellowZone)) {
-    isWarning = true;
+    box.addEventListener('change', update);
+    update();
   }
 
-  updateMarkerPopup(isDanger, isWarning, inRedZone, inYellowZone);
-  renderUI(isDanger, isWarning);
-}
+  /* ---------------- Comunidade (Mock) ---------------- */
 
-function updateMarkerPopup(isDanger, isWarning, inRed, inYellow) {
-  if (!userMarker) return;
-  
-  var text = '';
-  if (isDanger) {
-    text = `<div class="popup-distancia" style="color:#b91c1c;">
-              <b>⚠️ Água Chegou!</b><br>
-              Sua loja está na área de alagamento.
-            </div>`;
-  } else if (isWarning) {
-    text = `<div class="popup-distancia" style="color:#d97706;">
-              <b>⚠️ Atenção</b><br>
-              Sua loja está na rota da água.
-            </div>`;
-  } else {
-    text = `<div class="popup-distancia" style="color:#22c55e;">
-              <b>✅ Zona Segura</b><br>
-              Sua loja está fora do risco atual.
-            </div>`;
+  function renderComunidade() {
+    var quick = $('quickRow');
+    if (quick) {
+      quick.innerHTML = `
+        <button class="quick-btn">Sem energia</button>
+        <button class="quick-btn">Água na rua</button>
+        <button class="quick-btn">Rua interditada</button>
+      `;
+    }
+    var posts = $('postsBox');
+    if (posts) {
+      posts.innerHTML = `
+        <div class="post">
+          <div style="width:40px;height:40px;border-radius:50%;background:#e0f2fe;display:grid;place-items:center;font-weight:800;color:#0284c7;flex:0 0 auto;">MC</div>
+          <div><strong>Mercado do Centro</strong><br><span style="font-size:13px;color:var(--muted);">Tenho espaço no freezer para guardar coisas de vizinhos.</span></div>
+        </div>
+        <div class="post">
+          <div style="width:40px;height:40px;border-radius:50%;background:#fef3c7;display:grid;place-items:center;font-weight:800;color:#d97706;flex:0 0 auto;">JP</div>
+          <div><strong>João Padaria</strong><br><span style="font-size:13px;color:var(--muted);">A rua está alagada na altura do 500. Evitem passar.</span></div>
+        </div>
+      `;
+    }
   }
-  
-  userMarker.bindPopup(text, { closeButton: false, offset: [0, -20] }).openPopup();
-}
 
-function renderUI(isDanger, isWarning) {
-  var lv = state.level;
-  $('levelNum').textContent = fmt(lv);
-  $('simLevelText').textContent = fmt(lv) + ' m';
-  
-  var statusTitle = $('statusTitle');
-  var statusDesc = $('statusDesc');
-  var pillText = $('pillText');
+  /* ---------------- Clima (5 dias) ---------------- */
 
-  if (isDanger) {
-    document.body.dataset.state = 'danger';
-    pillText.textContent = "Perigo na sua loja!";
-    statusTitle.textContent = "A água atinge o seu ponto";
-    statusDesc.innerHTML = "O nível do rio (<strong>" + fmt(lv) + "m</strong>) já alaga a área onde você está.";
-  } else if (isWarning) {
-    document.body.dataset.state = 'watch';
-    pillText.textContent = "Atenção na sua loja";
-    statusTitle.textContent = "O rio está subindo";
-    statusDesc.innerHTML = "Sua loja está na rota da água. Se o rio chegar a <strong>5,50m</strong> ou <strong>8,37m</strong>, a área será atingida.";
-  } else {
-    document.body.dataset.state = 'safe';
-    pillText.textContent = "Sua loja está segura";
-    statusTitle.textContent = "Fora da área de risco";
-    statusDesc.innerHTML = "Sua localização está fora das áreas de alagamento para a cota atual (" + fmt(lv) + "m).";
+  function renderWeather() {
+    var row = $('weatherRow');
+    if (!row) return;
+
+    var names = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    var today = new Date().getDay();
+
+    var forecast = [
+      { i: 'sun', t: 'Sol firme' },
+      { i: 'sun', t: 'Sol' },
+      { i: 'cloud', t: 'Nublado' },
+      { i: 'cloud-rain', t: 'Chuva' },
+      { i: 'cloud-rain', t: 'Chuva forte' }
+    ];
+
+    row.innerHTML = '';
+
+    forecast.forEach(function (d, idx) {
+      var label = idx === 0 ? 'Hoje' : (idx === 1 ? 'Amanhã' : names[(today + idx) % 7]);
+
+      var el = document.createElement('div');
+      el.className = 'day';
+      el.innerHTML =
+        '<span class="day-label">' + label + '</span>' +
+        '<span class="day-ico"><svg><use href="#i-' + d.i + '"/></svg></span>' +
+        '<span class="day-txt">' + d.t + '</span>';
+
+      row.appendChild(el);
+    });
   }
-}
 
-function requestGeo() {
-  if (!navigator.geolocation) {
-    alert('Geolocalização não suportada.');
-    return;
+  /* ---------------- Vento ---------------- */
+
+  function renderWind() {
+    var ico = $('windIco');
+    var txt = $('windTxt');
+    if (ico) ico.innerHTML = '<svg><use href="#i-wind"/></svg>';
+    if (txt) txt.textContent = 'Vento fraco — sem risco para toldos e placas.';
   }
+
+  /* ---------------- Nível do Rio Dinâmico ---------------- */
   
-  var btn = $('btnGeo');
-  btn.innerHTML = 'Localizando...';
+  var currentLevel = 4.09;
+  function animateRiver() {
+    setInterval(function () {
+      // Varia entre -0.02 e +0.02 a cada 3 segundos
+      var change = (Math.random() * 0.04) - 0.02; 
+      currentLevel += change;
+      
+      // Trava de segurança: fica entre 3.95 e 4.20 para não chegar perto de enchente
+      if (currentLevel > 4.20) currentLevel = 4.20;
+      if (currentLevel < 3.95) currentLevel = 3.95;
 
-  navigator.geolocation.getCurrentPosition(
-    function(pos) {
-      state.userLat = pos.coords.latitude;
-      state.userLng = pos.coords.longitude;
-      userMarker.setLatLng([state.userLat, state.userLng]);
-      map.flyTo([state.userLat, state.userLng], 16, { duration: 1.5 });
-      btn.innerHTML = '<svg><use href="#i-pin"/></svg> Localização Ativa';
-      btn.style.background = '#22c55e';
-      checkUserLocation();
-    },
-    function(err) {
-      alert('Erro ao obter localização.');
-    },
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
-}
+      var levelEl = $('levelNum');
+      if (levelEl) {
+        levelEl.textContent = currentLevel.toFixed(2).replace('.', ',');
+      }
+    }, 3000);
+  }
 
-function bindEvents() {
-  // AQUI ESTÁ A MÁGICA: Quando mexe no slider, recalcula o risco!
-  $('waterSlider').oninput = function(e) {
-    state.level = parseFloat(e.target.value);
-    checkUserLocation(); 
-  };
+  /* ---------------- WhatsApp & Localização ---------------- */
 
-  $('btnGeo').onclick = requestGeo;
+  function bindWhatsApp() {
+    var btn = $('btnWa');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var phone = $('waPhone').value;
+      if (!phone || phone.length < 8) {
+        alert('Digite um número de WhatsApp válido.');
+        return;
+      }
+      btn.textContent = 'Salvo!';
+      btn.style.background = '#166534';
+      $('waPhone').value = '';
+      $('waPhone').placeholder = 'Número cadastrado ✅';
+    });
+  }
 
-  document.querySelectorAll('.nav-item').forEach(function(b) {
-    b.onclick = function() {
-      document.querySelectorAll('.tab').forEach(function(t) { t.hidden = true; });
-      $('tab-' + b.dataset.tab).hidden = false;
-      document.querySelectorAll('.nav-item').forEach(function(n) { n.setAttribute('aria-current', 'false'); });
-      b.setAttribute('aria-current', 'page');
-    };
+  function bindLocate() {
+    var btn = $('btnLocate');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      btn.innerHTML = '⏳ Localizando...';
+      setTimeout(function () {
+        btn.innerHTML = '📍 Localização ativa';
+        btn.style.color = '#15803d';
+        btn.style.borderColor = '#86efac';
+      }, 1000);
+    });
+  }
+
+  /* ---------------- Voz ---------------- */
+
+  function bindSpeak() {
+    var btn = $('btnSpeak');
+    if (!btn) return;
+
+    btn.addEventListener('click', function () {
+      if (!('speechSynthesis' in window)) {
+        alert('Seu navegador não suporta leitura em voz alta.');
+        return;
+      }
+
+      var title = $('statusTitle') ? $('statusTitle').textContent : '';
+      var desc = $('statusDesc') ? $('statusDesc').textContent : '';
+      var level = $('levelNum') ? $('levelNum').textContent : '';
+
+      var frase = title + '. Nível do rio: ' + level + ' metros. ' + desc;
+
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(frase);
+      u.lang = 'pt-BR';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  /* ---------------- Navegação entre abas ---------------- */
+
+  function bindNav() {
+    var items = document.querySelectorAll('.nav-item');
+
+    items.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-tab');
+
+        document.querySelectorAll('.tab').forEach(function (t) { t.hidden = true; });
+        var tab = $('tab-' + target);
+        if (tab) tab.hidden = false;
+
+        items.forEach(function (n) { n.removeAttribute('aria-current'); });
+        btn.setAttribute('aria-current', 'page');
+
+        document.body.setAttribute('data-tab', target);
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* ---------------- Init ---------------- */
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderWeather();
+    renderWind();
+    renderComunidade();
+    renderChecklist('checklistAlerta', CHECK_ALERTA, 'ckProgress', 'ckBar', 'ckDone');
+    renderChecklist('checklistRetorno', CHECK_RETORNO, null, null, null);
+    bindNav();
+    bindSpeak();
+    bindWhatsApp();
+    bindLocate();
+    animateRiver();
   });
-}
-
-function renderPlaceholderData() {
-  var wrow = $('weatherRow'); if(!wrow) return;
-  var days = [{l:'Hoje', i:'sun', t:'Sol firme'}, {l:'Amanhã', i:'sun', t:'Sol'}, {l:'Depois', i:'cloud-rain', t:'Nublado'}];
-  wrow.innerHTML = '';
-  days.forEach(function (d) {
-    var el = document.createElement('div'); el.className = 'day';
-    el.innerHTML = '<span class="day-label">'+d.l+'</span><span class="day-ico"><svg><use href="#i-'+d.i+'"/></svg></span><span class="day-txt">'+d.t+'</span>';
-    wrow.appendChild(el);
-  });
-  $('windIco').innerHTML = '<svg><use href="#i-wind"/></svg>';
-  $('windTxt').textContent = 'Vento fraco — sem risco para toldos e placas.';
-}
-
-window.onload = function() {
-  initMap();
-  bindEvents();
-  renderPlaceholderData();
-};
+})();
